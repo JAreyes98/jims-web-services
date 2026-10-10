@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: inventory-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: identity_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # Opción A: Usar un volumen administrado por Docker (Recomendado)
+      - postgres_data:/var/lib/postgresql/data
+      # Opción B: Si deseas mapear directamente una carpeta local de Windows:
+      # - C:\data\storage:/var/lib/postgresql/data
+      - ./init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d identity_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  identity-service:
+    build:
+      context: ./identity-service
+      dockerfile: Dockerfile
+    container_name: identity-service
+    ports:
+      - "8081:8081"
+    env_file:
+      - ./identity-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  catalog-service:
+    build:
+      context: ./catalog-service
+      dockerfile: Dockerfile
+    container_name: catalog-service
+    ports:
+      - "8082:8082"
+    env_file:
+      - ./catalog-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  warehouse-service:
+    build:
+      context: ./warehouse-service
+      dockerfile: Dockerfile
+    container_name: warehouse-service
+    ports:
+      - "8084:8084"
+    env_file:
+      - ./warehouse-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  purchase-service:
+    build:
+      context: ./purchase-service
+      dockerfile: Dockerfile
+    container_name: purchase-service
+    ports:
+      - "8085:8085"
+    env_file:
+      - ./purchase-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

@@ -1,0 +1,217 @@
+### Variables Globales
+@baseUrl = http://localhost:9090
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiOTdiODA5ZWEtZjdmOC00YTA0LTgzODAtYzk5ZjIzNmI3YWMwIiwidGVuYW50X2lkIjoiNWVjMmI5ZDMtZTUyNS00ZWM0LThkNGQtMWQxYWIyMjVkNjJkIiwicm9sZSI6ImFkbWluIiwiYWxsb3dlZF9hcHBzIjpbImJpbGxpbmciXSwicGVybWlzc2lvbnMiOltdLCJleHAiOjE3OTEyNDU2NTksImlhdCI6MTc5MTE1OTI1OX0.hSnSz72RntxO5lg_0ojk_sprW0ZMjYYy7CwoDIaaZac
+@tenantId = 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+@userId = 97b809ea-f7f8-4a04-8380-c99f236b7ac0
+@productId = f5805986-4b2a-416a-a3e0-82f8557bab91
+
+### 1. Health Check (Público)
+GET {{baseUrl}}/warehouse/health
+
+### 2. Crear Almacén
+# @name createWarehouse
+POST {{baseUrl}}/warehouse/api/v1/warehouses
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+Content-Type: application/json
+
+### 2. Crear Almacén
+# @name createWarehouse
+POST {{baseUrl}}/warehouse/api/v1/warehouses
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+Content-Type: application/json
+
+{
+  "code": "WH-CENTRAL-01",
+  "name": {
+    "es": "Almacén Central Managua",
+    "en": "Central Warehouse Managua"
+  },
+  "address": {
+    "street": "Km 7 Carretera Norte",
+    "city": "Managua",
+    "country": "NI"
+  },
+  "costing_method": "FIFO"
+}
+
+### Guardar ID del Almacén Creado
+@warehouseId = {{createWarehouse.response.body.id}}
+
+### 3. Listar Almacenes
+GET {{baseUrl}}/warehouse/api/v1/warehouses
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 4. Obtener Almacén por ID
+GET {{baseUrl}}/warehouse/api/v1/warehouses/b89e1dce-3f02-4234-b993-218abfeabb97
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 5. Crear Zona (Ruta actualizada: /warehouse/api/v1/zones)
+# @name createZone
+POST {{baseUrl}}/warehouse/api/v1/zones
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+Content-Type: application/json
+
+{
+  "warehouse_id": "{{warehouseId}}",
+  "code": "Z-RECEPCION",
+  "name": "Zona de Recepción y Carga",
+  "description": "Área para recepción de mercadería"
+}
+
+### Guardar ID de la Zona Creada
+@zoneId = {{createZone.response.body.id}}
+
+### 6. Obtener Zona por ID (Ruta actualizada: /warehouse/api/v1/zones/:id)
+GET {{baseUrl}}/warehouse/api/v1/zones/81764683-1183-4e67-930e-78608edb194d
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 7. Listar Zonas por Almacén
+GET {{baseUrl}}/warehouse/api/v1/warehouses/b89e1dce-3f02-4234-b993-218abfeabb97/zones
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 8. Crear Ubicación Origen (Bin Source) (Ruta actualizada: /warehouse/api/v1/bins)
+# @name createBinSource
+POST {{baseUrl}}/warehouse/api/v1/bins
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+Content-Type: application/json
+
+{
+  "warehouse_id": "b89e1dce-3f02-4234-b993-218abfeabb97",
+  "zone_id": "81764683-1183-4e67-930e-78608edb194d",
+  "code": "BIN-A1-01",
+  "aisle": "A1",
+  "rack": "R1",
+  "level": "L1"
+}
+
+### Guardar ID de Ubicación Origen
+@binSourceId = {{createBinSource.response.body.id}}
+
+### 9. Crear Ubicación Destino (Bin Dest) (Ruta actualizada: /warehouse/api/v1/bins)
+# @name createBinDest
+POST {{baseUrl}}/warehouse/api/v1/bins
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+Content-Type: application/json
+
+{
+  "warehouse_id": "b89e1dce-3f02-4234-b993-218abfeabb97",
+  "zone_id": "81764683-1183-4e67-930e-78608edb194d",
+  "code": "BIN-B1-01",
+  "aisle": "B1",
+  "rack": "R1",
+  "level": "L1"
+}
+
+### Guardar ID de Ubicación Destino
+@binDestId = {{createBinDest.response.body.id}}
+
+### 10. Listar Bins por Zona (Ruta actualizada: /warehouse/api/v1/bins?zone_id=...)
+GET {{baseUrl}}/warehouse/api/v1/bins
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 11. Obtener Bin por ID (Ruta actualizada: /warehouse/api/v1/bins/:id)
+GET {{baseUrl}}/warehouse/api/v1/bins/{{binSourceId}}
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 12. Realizar Ajuste de Entrada de Stock
+# @name createAdjustment
+POST {{baseUrl}}/warehouse/api/v1/stock/adjustments
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
+Content-Type: application/json
+
+{
+  "stock_id": "00000000-0000-0000-0000-000000000010",
+  "type": "INITIAL",
+  "qty_adjusted": 100,
+  "unit_cost": 25.50,
+  "reason": "Carga inicial de inventario"
+}
+
+### Guardar ID del Ajuste
+@adjustmentId = {{createAdjustment.response.body.id}}
+
+### 13. Listar Stock por Almacén
+GET {{baseUrl}}/warehouse/api/v1/stock?warehouse_id={{warehouseId}}
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 14. Obtener Stock por ID
+# @name getStock
+GET {{baseUrl}}/warehouse/api/v1/stock/00000000-0000-0000-0000-000000000010
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 15. Revertir Ajuste de Stock
+POST {{baseUrl}}/warehouse/api/v1/stock/adjustments/revert
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
+Content-Type: application/json
+
+{
+  "adjustment_id": "{{adjustmentId}}",
+  "reason": "Error en conteo inicial"
+}
+
+### 16. Iniciar Transferencia de Inventario
+# @name initiateTransfer
+POST {{baseUrl}}/warehouse/api/v1/transfers
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
+Content-Type: application/json
+
+{
+  "product_id": "{{productId}}",
+  "source_bin_id": "{{binSourceId}}",
+  "dest_bin_id": "{{binDestId}}",
+  "quantity": 10,
+  "metadata": {
+    "priority": "HIGH",
+    "note": "Movimiento prioritario"
+  }
+}
+
+### Guardar ID de la Transferencia
+@transferId = {{initiateTransfer.response.body.id}}
+
+### 17. Listar Transferencias
+GET {{baseUrl}}/warehouse/api/v1/transfers?status=IN_TRANSIT
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 18. Obtener Transferencia por ID
+GET {{baseUrl}}/warehouse/api/v1/transfers/{{transferId}}
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+
+### 19. Confirmar Transferencia
+POST {{baseUrl}}/warehouse/api/v1/transfers/{{transferId}}/confirm
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
+
+### 20. Revertir Transferencia
+POST {{baseUrl}}/warehouse/api/v1/transfers/revert
+Authorization: Bearer {{token}}
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
+Content-Type: application/json
+
+{
+  "transfer_id": "{{transferId}}",
+  "reason": "Devolución por falta de espacio en destino"
+}

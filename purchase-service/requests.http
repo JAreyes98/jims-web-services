@@ -1,0 +1,182 @@
+### Variables Globales
+@baseUrl = http://localhost:8085/api/v1
+@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiOTdiODA5ZWEtZjdmOC00YTA0LTgzODAtYzk5ZjIzNmI3YWMwIiwidGVuYW50X2lkIjoiNWVjMmI5ZDMtZTUyNS00ZWM0LThkNGQtMWQxYWIyMjVkNjJkIiwicm9sZSI6ImFkbWluIiwiYWxsb3dlZF9hcHBzIjpbXSwicGVybWlzc2lvbnMiOltdLCJleHAiOjE3ODk5NDQ2ODEsImlhdCI6MTc4OTg1ODI4MX0.5zpIWxdeNq401z8h73QqX8FYU6IaLEnLT2y4EOdfZZQ
+
+### Health Check (Público)
+GET http://localhost:8085/health
+Content-Type: application/json
+
+### ----------------------------------------------------------------
+### PROVEEDORES (SUPPLIERS)
+### ----------------------------------------------------------------
+
+### 1. Crear Proveedor
+# @name createSupplier
+POST {{baseUrl}}/suppliers
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+{
+  "code": "SUP-001",
+  "name": "Distribuidora Central S.A.",
+  "contact_name": "Juan Pérez",
+  "email": "contacto@distribuidoracentral.com",
+  "phone": "+50588888888",
+  "address": "Km 5 Carretera Norte, Managua",
+  "tax_id": "J0310000000001",
+  "status": "active"
+}
+
+### Guardar ID del Proveedor
+@supplierId = {{createSupplier.response.body.data.id}}
+
+### 2. Listar Proveedores
+GET {{baseUrl}}/suppliers
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+### 3. Obtener Proveedor por ID
+GET {{baseUrl}}/suppliers/705a4152-0299-44cb-96c1-424b1428b4cd
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+### 4. Actualizar Proveedor
+PUT {{baseUrl}}/suppliers/705a4152-0299-44cb-96c1-424b1428b4cd
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+{
+  "code": "SUP-001",
+  "name": "Distribuidora Central de Nicaragua S.A.",
+  "contact_name": "Juan Pérez",
+  "email": "ventas@distribuidoracentral.com",
+  "phone": "+50588888888",
+  "address": "Km 5.5 Carretera Norte, Managua",
+  "tax_id": "J0310000000001",
+  "status": "active"
+}
+
+### 5. Eliminar Proveedor
+DELETE {{baseUrl}}/suppliers/705a4152-0299-44cb-96c1-424b1428b4cd
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+
+### ----------------------------------------------------------------
+### ÓRDENES DE COMPRA (PURCHASE ORDERS)
+### ----------------------------------------------------------------
+
+### 6. Crear Órden de Compra
+# @name createPO
+POST {{baseUrl}}/purchase-orders
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+{
+  "supplier_id": "d5b5597f-0f23-4903-98f3-1a982eadbe49",
+  "expected_delivery_date": "2026-10-15T00:00:00Z",
+  "notes": "Entrega preferencial por la mañana en almacén central",
+  "items": [
+    {
+      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
+      "quantity": 50,
+      "unit_price": 15.50
+    },
+    {
+      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
+      "quantity": 20,
+      "unit_price": 17.00
+    }
+  ]
+}
+
+### Guardar ID de la Orden de Compra
+@poId = {{createPO.response.body.data.id}}
+
+### 7. Listar Órdenes de Compra
+GET {{baseUrl}}/purchase-orders
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+### 8. Obtener Órden de Compra por ID
+GET {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+
+### 9. Actualizar Órden de Compra (solo si está en borrador/draft)
+PUT {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+{
+  "supplier_id": "d5b5597f-0f23-4903-98f3-1a982eadbe49",
+  "expected_delivery_date": "2026-10-20T00:00:00Z",
+  "notes": "Modificación de fecha de entrega",
+  "items": [
+    {
+      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
+      "quantity": 60,
+      "unit_price": 18.50
+    }
+  ]
+}
+
+### 10. Aprobar Órden de Compra
+POST {{baseUrl}}/purchase-orders/d72ca8a0-2dd0-4deb-89bf-0f88a1499968/approve
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+
+### 11. Cancelar Órden de Compra
+POST {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2/cancel
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+### 12. Eliminar Órden de Compra
+DELETE {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+
+### ----------------------------------------------------------------
+### RECEPCIONES DE MERCADERÍA (GOODS RECEIPTS)
+### ----------------------------------------------------------------
+
+### 13. Registrar Recepción de Mercadería
+# @name createReceipt
+POST {{baseUrl}}/goods-receipts
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+{
+  "purchase_order_id": "d72ca8a0-2dd0-4deb-89bf-0f88a1499968",
+  "warehouse_id": "b89e1dce-3f02-4234-b993-218abfeabb97",
+  "notes": "Recepcionado en muelle 2 sin novedades",
+  "items": [
+    {
+      "po_item_id": "c4ce0b9e-67a3-4a80-b843-e9aaee9e20b8",
+      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
+      "quantity_received": 50,
+      "bin_id": "81764683-1183-4e67-930e-78608edb194d"
+    }
+  ]
+}
+
+### Guardar ID de la Recepción
+@receiptId = {{createReceipt.response.body.data.id}}
+
+### 14. Listar Recepciones de Mercadería
+GET {{baseUrl}}/goods-receipts
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+
+### 15. Obtener Recepción por ID
+GET {{baseUrl}}/goods-receipts/13c08b0f-d9e6-419b-8b45-bda16982fd91
+Authorization: Bearer {{authToken}}
+X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d

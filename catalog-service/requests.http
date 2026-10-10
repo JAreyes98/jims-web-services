@@ -1,0 +1,96 @@
+### Variables Globales
+@baseUrl = http://localhost:9090/catalog/api/v1
+@jwtToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiOTdiODA5ZWEtZjdmOC00YTA0LTgzODAtYzk5ZjIzNmI3YWMwIiwidGVuYW50X2lkIjoiNWVjMmI5ZDMtZTUyNS00ZWM0LThkNGQtMWQxYWIyMjVkNjJkIiwicm9sZSI6ImFkbWluIiwiYWxsb3dlZF9hcHBzIjpbImJpbGxpbmciXSwicGVybWlzc2lvbnMiOltdLCJleHAiOjE3OTA2MjYyNjYsImlhdCI6MTc5MDUzOTg2Nn0.UoUvlREeO0r-AM3UmZIOUAmODp775979RV9gmFVNwRE
+
+###############################################################################
+# HEALTH CHECK
+###############################################################################
+
+### Healthcheck del Servicio
+GET http://localhost:9090/catalog/health
+Content-Type: application/json
+
+
+###############################################################################
+# CATEGORÍAS
+###############################################################################
+
+### Crear una Nueva Categoría
+POST {{baseUrl}}/categories
+Authorization: Bearer {{jwtToken}}
+Content-Type: application/json
+
+{
+  "name": {
+    "es": "Elect",
+    "en": "Elect"
+  },
+  "slug": "elect"
+}
+
+### Listar Categorías del Tenant
+GET {{baseUrl}}/categories
+Authorization: Bearer {{jwtToken}}
+
+
+###############################################################################
+# PRODUCTOS
+###############################################################################
+
+### Crear un Nuevo Producto
+POST {{baseUrl}}/products
+Authorization: Bearer {{jwtToken}}
+Content-Type: application/json
+
+{
+  "category_id": "26e45465-c954-4e43-9331-584dc1f25c3f",
+  "sku": "PROD-002",
+  "barcode": "7891234567890",
+  "name": {
+    "es": "Teclado Mecánico RGB",
+    "en": "RGB Mechanical Keyboard"
+  },
+  "description": {
+    "es": "Teclado mecánico con switches red",
+    "en": "Mechanical keyboard with red switches"
+  },
+  "unit_of_measure": "unit",
+  "metadata": {
+    "color": "black",
+    "switch_type": "red"
+  }
+}
+
+### Listar Productos del Tenant
+GET {{baseUrl}}/products
+Authorization: Bearer {{jwtToken}}
+
+
+###############################################################################
+# IMÁGENES DE PRODUCTOS (MULTIPART / STORAGE CLIENT)
+###############################################################################
+
+### Cargar Imágenes de Producto
+@productId = 84909d6e-ca45-48fc-a3dd-eadd215c111b
+
+POST {{baseUrl}}/products/{{productId}}/images
+Authorization: Bearer {{jwtToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="images"; filename="keyboard1.jpg"
+Content-Type: image/jpeg
+
+< ./key1.jpg
+--WebAppBoundary
+Content-Disposition: form-data; name="images"; filename="keyboard2.jpg"
+Content-Type: image/jpeg
+
+< ./key2.jpg
+--WebAppBoundary--
+
+
+
+### View image
+GET {{baseUrl}}/images/1ac4b81d-7978-4a46-94c8-54a8eca08e02
+Authorization: Bearer {{jwtToken}}

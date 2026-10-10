@@ -1,0 +1,218 @@
+### Variables Globales
+@baseUrl = http://localhost:9090
+@setupKey = sk-h9X0XWbejXhRWGupQdKToAtmKS55er3R
+@authToken = {{loginAdmin.response.body.token}}
+@tenantId = {{registerTenant.response.body.user.tenant_id}}
+@appId = {{createInventoryApp.response.body.id}}
+@userId = {{createUser.response.body.id}}
+@roleId = {{createCustomRole.response.body.id}}
+
+### ============================================================================
+### 1. HEALTHCHECK & REGISTRO DE TENANT
+### ============================================================================
+
+### Healthcheck del servicio
+GET {{baseUrl}}/identity/health
+Content-Type: application/json
+
+###
+
+### Registrar un nuevo Tenant (Requiere X-Setup-Key enviado en Headers)
+# @name registerTenant
+POST {{baseUrl}}/identity/api/v1/auth/register-tenant
+X-Setup-Key: {{setupKey}}
+Content-Type: application/json
+
+{
+  "tenant_name": "ACME Corporation",
+  "tenant_slug": "acme-corp",
+  "full_name": "John Doe",
+  "email": "admin@acme.com",
+  "password": "Password123!"
+}
+
+###
+
+### Login del Admin de Tenant / SuperAdmin
+# @name loginAdmin
+POST {{baseUrl}}/identity/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "tenant_slug": "acme-corp",
+  "email": "admin@acme.com",
+  "password": "Password123!"
+}
+
+### ============================================================================
+### 2. GESTIÓN DE ROLES (CRUD Rutas Protegidas)
+### ============================================================================
+
+
+### Listar todos los Roles disponibles
+GET {{baseUrl}}/identity/api/v1/roles
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+###
+
+### Obtener Detalle de un Rol por ID
+GET {{baseUrl}}/identity/api/v1/roles/2
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+###
+
+### Crear un Nuevo Rol Personalizado
+# @name createCustomRole
+POST {{baseUrl}}/identity/api/v1/roles
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "name": "Warehouse Supervisor",
+  "description": "Encargado de supervisar entradas y salidas de bodega"
+}
+
+###
+
+### Actualizar Información de un Rol Existente
+PUT {{baseUrl}}/identity/api/v1/roles/{{roleId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "name": "Warehouse Supervisor",
+  "description": "Supervisión general de inventarios y transferencias entre bodegas"
+}
+
+###
+
+### Asignar Permisos a un Rol
+POST {{baseUrl}}/identity/api/v1/roles/assign-permissions
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "role_id": {{roleId}},
+  "permission_ids": [1]
+}
+
+### ============================================================================
+### 3. GESTIÓN DE USUARIOS DEL TENANT (Rutas Protegidas)
+### ============================================================================
+
+### Listar todos los usuarios del Tenant autenticado
+GET {{baseUrl}}/identity/api/v1/users
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+###
+
+### Crear un nuevo usuario en el Tenant asociándole un Rol
+# @name createUser
+POST {{baseUrl}}/identity/api/v1/users
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "tenant_id": "{{tenantId}}",
+  "role_id": 2,
+  "full_name": "Jane Smith",
+  "email": "jane.smith@acme.com",
+  "password": "UserPassword123!"
+}
+
+###
+
+### Actualizar estado (Activar/Desactivar) de un Usuario del Tenant
+PATCH {{baseUrl}}/identity/api/v1/users/{{userId}}/status
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "is_active": false
+}
+
+### ============================================================================
+### 4. ADMINISTRACIÓN GLOBAL DE TENANTS (Rutas SuperAdmin)
+### ============================================================================
+
+### Listar todos los Tenants registrados
+GET {{baseUrl}}/identity/api/v1/admin/tenants
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+###
+
+### Actualizar estado (Activar/Desactivar) de un Tenant
+PATCH {{baseUrl}}/identity/api/v1/admin/tenants/{{tenantId}}/status
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "is_active": true
+}
+
+### ============================================================================
+### 5. GESTIÓN DE APLICACIONES Y PERMISOS (Rutas SuperAdmin)
+### ============================================================================
+
+### Registrar Aplicaciones (Módulos del Sistema)
+# @name createInventoryApp
+POST {{baseUrl}}/identity/api/v1/admin/applications
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "code": "inventory",
+  "name": "Inventory Management",
+  "description": "Modulo para la gestion de inventario y stock"
+}
+
+###
+
+# @name createBillingApp
+POST {{baseUrl}}/identity/api/v1/admin/applications
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "code": "billing",
+  "name": "Billing & Invoicing",
+  "description": "Modulo para facturacion y cobros"
+}
+
+###
+
+### Listar todas las Aplicaciones y sus Permisos
+GET {{baseUrl}}/identity/api/v1/admin/applications
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+###
+
+### Crear Permiso específico asociado a una Aplicación
+POST {{baseUrl}}/identity/api/v1/admin/permissions
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "application_id": "{{appId}}",
+  "code": "inventory:items:create",
+  "description": "Permite crear nuevos items en el inventario"
+}
+
+###
+
+### Asignar Suscripción de Aplicaciones a un Tenant
+POST {{baseUrl}}/identity/api/v1/admin/tenants/assign-apps
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "tenant_id": "{{tenantId}}",
+  "application_ids": [
+    "{{appId}}"
+  ]
+}
