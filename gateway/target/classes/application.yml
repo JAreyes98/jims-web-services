@@ -1,0 +1,65 @@
+server:
+  port: 9090
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+              - PATCH
+            allowedHeaders: "*"
+      routes:
+        # Identity Service (Público/Auth)
+        - id: identity-service
+          uri: http://${IDENTITY_SERVICE_HOST:localhost}:8081
+          predicates:
+            - Path=/identity/api/v1/**,/identity/health
+
+        # Catalog Service
+        - id: catalog-service
+          uri: http://${CATALOG_SERVICE_HOST:localhost}:8082
+          predicates:
+            - Path=/catalog/api/v1/**,/catalog/health
+
+        # Warehouse Service
+        - id: warehouse-service
+          uri: http://${WAREHOUSE_SERVICE_HOST:localhost}:8084
+          predicates:
+            - Path=/warehouse/api/v1/**,/warehouse/health
+
+        # Purchase Service
+        - id: purchase-service
+          uri: http://${PURCHASE_SERVICE_HOST:localhost}:8085
+          predicates:
+            - Path=/purchase/api/v1/**,/purchase/health
+
+        # Sales Service
+        - id: sales-service
+          uri: http://${SALES_SERVICE_HOST:localhost}:8086
+          predicates:
+            - Path=/sales/api/v1/**, /sales/health
+
+jwt:
+  secret: ${JWT_SECRET:super-secret-key-change-in-production}
+
+logging:
+  level:
+    root: INFO
+    # Log detallado del API Gateway de Spring
+    org.springframework.cloud.gateway: TRACE
+    org.springframework.http.server.reactive: DEBUG
+    org.springframework.web.reactive: DEBUG
+    # Log de la red Netty (muestra los headers y la comunicación HTTP)
+    reactor.netty: DEBUG
+    # Log de tu filtro JWT y paquete principal
+    com.jims.gateway: DEBUG

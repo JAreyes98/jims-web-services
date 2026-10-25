@@ -1,0 +1,16 @@
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "9090:9090"
+    env_file:
+      - .env
+    networks:
+      - jims-web-services_default
+
+networks:
+  jims-web-services_default:
+    external: true

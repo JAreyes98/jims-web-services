@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:9090/api/v1
+
+### Healthcheck del Servicio
+GET http://localhost:9090/health
+Content-Type: application/json
+
+### Healthcheck del identity-service
+GET http://localhost:9090/identity/health
+Content-Type: application/json
+
+
+### Healthcheck del warehouses-service
+GET http://localhost:9090/warehouse/health
+Content-Type: application/json
