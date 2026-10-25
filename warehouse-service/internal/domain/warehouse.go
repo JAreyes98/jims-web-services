@@ -339,7 +339,9 @@ func (r *RevertTransferRequest) Validate() error {
 }
 
 type CreateAdjustmentRequest struct {
-	StockID     string         `json:"stock_id" validate:"required,uuid"`
+	StockID     string         `json:"stock_id" validate:"omitempty,uuid"`
+	ProductID   string         `json:"product_id,omitempty" validate:"omitempty,uuid"`
+	BinID       string         `json:"bin_id,omitempty" validate:"omitempty,uuid"`
 	Type        AdjustmentType `json:"type" validate:"required"`
 	QtyAdjusted float64        `json:"qty_adjusted" validate:"required"`
 	UnitCost    float64        `json:"unit_cost" validate:"gte=0"`
@@ -347,9 +349,22 @@ type CreateAdjustmentRequest struct {
 }
 
 func (r *CreateAdjustmentRequest) Validate() error {
-	if _, err := uuid.Parse(r.StockID); err != nil {
-		return errors.New("invalid stock_id format")
+	if r.StockID != "" {
+		if _, err := uuid.Parse(r.StockID); err != nil {
+			return errors.New("invalid stock_id format")
+		}
+	} else {
+		if r.ProductID == "" || r.BinID == "" {
+			return errors.New("must provide either stock_id OR both product_id and bin_id")
+		}
+		if _, err := uuid.Parse(r.ProductID); err != nil {
+			return errors.New("invalid product_id format")
+		}
+		if _, err := uuid.Parse(r.BinID); err != nil {
+			return errors.New("invalid bin_id format")
+		}
 	}
+
 	if r.QtyAdjusted == 0 {
 		return errors.New("qty_adjusted cannot be zero")
 	}
@@ -368,6 +383,7 @@ type InventoryUseCase interface {
 	// Zones & Bins
 	CreateZone(ctx context.Context, tenantID uuid.UUID, req CreateZoneRequest) (*Zone, error)
 	CreateBin(ctx context.Context, tenantID uuid.UUID, req CreateBinRequest) (*Bin, error)
+	UpdateBin(ctx context.Context, tenantID uuid.UUID, binID uuid.UUID, req CreateBinRequest) (*Bin, error)
 	ListBins(ctx context.Context, tenantID, zoneID uuid.UUID) ([]*Bin, error)
 	GetZoneByID(ctx context.Context, tenantID, id uuid.UUID) (*Zone, error)
 	ListZones(ctx context.Context, tenantID, warehouseID uuid.UUID) ([]*Zone, error)

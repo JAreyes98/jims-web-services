@@ -10,6 +10,7 @@ import (
 	"warehouse-service/internal/repository"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type warehouseService struct {
@@ -130,6 +131,40 @@ func (s *warehouseService) CreateBin(ctx context.Context, tenantID uuid.UUID, re
 	return b, err
 }
 
+func (s *warehouseService) UpdateBin(ctx context.Context, tenantID uuid.UUID, binID uuid.UUID, req domain.CreateBinRequest) (*domain.Bin, error) {
+	whID, err := uuid.Parse(req.WarehouseID)
+	if err != nil {
+		return nil, errors.New("invalid warehouse_id")
+	}
+
+	var updatedBin *domain.Bin
+
+	err = s.repo.ExecTx(ctx, func(repos *repository.Repositories) error {
+		// 1. Verificar que el bin exista y pertenezca al tenant
+		existing, err := repos.Bin.GetByID(ctx, tenantID, binID)
+		if err != nil {
+			return errors.New("bin not found")
+		}
+
+		// 2. Actualizar los campos permitidos
+		existing.WarehouseID = whID
+		existing.Code = req.Code
+		existing.Aisle = req.Aisle
+		existing.Rack = req.Rack
+		existing.Level = req.Level
+
+		// 3. Guardar cambios en el repositorio
+		if err := repos.Bin.Update(ctx, existing); err != nil {
+			return err
+		}
+
+		updatedBin = existing
+		return nil
+	})
+
+	return updatedBin, err
+}
+
 func (s *warehouseService) ListBins(ctx context.Context, tenantID, zoneID uuid.UUID) ([]*domain.Bin, error) {
 	filter := domain.BinFilter{
 		TenantID: tenantID,
@@ -224,19 +259,69 @@ func (s *warehouseService) ListStock(ctx context.Context, tenantID, warehouseID 
 	}
 	return result, nil
 }
-
 func (s *warehouseService) CreateAdjustment(ctx context.Context, tenantID, userID uuid.UUID, req domain.CreateAdjustmentRequest) (*domain.StockAdjustment, error) {
-	stockID, err := uuid.Parse(req.StockID)
-	if err != nil {
-		return nil, errors.New("invalid stock_id")
+	if err := req.Validate(); err != nil {
+		return nil, err
 	}
 
 	var adj *domain.StockAdjustment
 
-	err = s.repo.ExecTx(ctx, func(repos *repository.Repositories) error {
-		stock, err := repos.Stock.GetForUpdate(ctx, tenantID, stockID)
-		if err != nil {
-			return err
+	err := s.repo.ExecTx(ctx, func(repos *repository.Repositories) error {
+		var stock *domain.StockLevel
+
+		if req.StockID != "" {
+			stockID, err := uuid.Parse(req.StockID)
+			if err != nil {
+				return errors.New("invalid stock_id format")
+			}
+			stock, err = repos.Stock.GetForUpdate(ctx, tenantID, stockID)
+			if err != nil {
+				return err
+			}
+		} else {
+			productID, err := uuid.Parse(req.ProductID)
+			if err != nil {
+				return errors.New("invalid product_id format")
+			}
+			binID, err := uuid.Parse(req.BinID)
+			if err != nil {
+				return errors.New("invalid bin_id format")
+			}
+
+			// Intentar buscar por ubicación
+			stock, err = repos.Stock.GetByLocationAndLotForUpdate(ctx, tenantID, productID, binID, "")
+
+			// Si no existe, crear la cabecera con cantidad 0
+			if errors.Is(err, gorm.ErrRecordNotFound) || stock == nil {
+				// Obtener el WarehouseID desde el Bin
+				bin, errBin := repos.Bin.GetByID(ctx, tenantID, binID)
+				if errBin != nil {
+					return fmt.Errorf("bin not found: %w", errBin)
+				}
+
+				newStock := &domain.StockLevel{
+					ID:          uuid.New(),
+					TenantID:    tenantID,
+					WarehouseID: bin.WarehouseID,
+					ProductID:   productID,
+					BinID:       binID,
+					Quantity:    0,
+					UnitCost:    req.UnitCost,
+					UpdatedAt:   time.Now(),
+				}
+
+				if errCreate := repos.Stock.Create(ctx, newStock); errCreate != nil {
+					return errCreate
+				}
+
+				// Recoger el registro recién creado con bloqueo
+				stock, err = repos.Stock.GetByLocationAndLotForUpdate(ctx, tenantID, productID, binID, "")
+				if err != nil {
+					return err
+				}
+			} else if err != nil {
+				return err
+			}
 		}
 
 		qtyBefore := stock.Quantity
@@ -257,9 +342,13 @@ func (s *warehouseService) CreateAdjustment(ctx context.Context, tenantID, userI
 
 		stock.Quantity = qtyAfter
 		stock.UnitCost = unitCost
+		stock.UpdatedAt = time.Now()
+
 		if err := repos.Stock.UpdateQuantities(ctx, stock.ID, stock.Quantity, stock.Reserved, stock.Quarantine, stock.Damaged); err != nil {
 			return err
 		}
+
+		totalValue := req.QtyAdjusted * unitCost
 
 		adj = &domain.StockAdjustment{
 			ID:          uuid.New(),
@@ -272,7 +361,7 @@ func (s *warehouseService) CreateAdjustment(ctx context.Context, tenantID, userI
 			QtyAdjusted: req.QtyAdjusted,
 			QtyAfter:    qtyAfter,
 			UnitCost:    unitCost,
-			TotalValue:  req.QtyAdjusted * unitCost,
+			TotalValue:  totalValue,
 			Reason:      req.Reason,
 			PerformedBy: userID,
 			CreatedAt:   time.Now(),
@@ -295,7 +384,7 @@ func (s *warehouseService) CreateAdjustment(ctx context.Context, tenantID, userI
 			QtyChange:     req.QtyAdjusted,
 			NewQty:        qtyAfter,
 			UnitCost:      unitCost,
-			TotalCost:     req.QtyAdjusted * unitCost,
+			TotalCost:     totalValue,
 			CreatedBy:     userID,
 			CreatedAt:     time.Now(),
 		}

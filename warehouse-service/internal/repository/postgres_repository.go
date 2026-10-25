@@ -40,6 +40,10 @@ type pgStockRepo struct {
 	db *gorm.DB
 }
 
+func (r *pgStockRepo) Create(ctx context.Context, s *domain.StockLevel) error {
+	return r.db.WithContext(ctx).Create(s).Error
+}
+
 func (r *pgStockRepo) GetByID(ctx context.Context, tenantID, id uuid.UUID) (*domain.StockLevel, error) {
 	var s domain.StockLevel
 	err := r.db.WithContext(ctx).
@@ -77,6 +81,20 @@ func (r *pgStockRepo) GetByLocationAndLot(ctx context.Context, tenantID, product
 	return &s, nil
 }
 
+func (r *pgStockRepo) GetByLocationAndLotForUpdate(ctx context.Context, tenantID, productID, binID uuid.UUID, lot string) (*domain.StockLevel, error) {
+	var s domain.StockLevel
+	err := r.db.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("tenant_id = ? AND product_id = ? AND bin_id = ? AND COALESCE(lot_number, '') = ?", tenantID, productID, binID, lot).
+		First(&s).Error
+
+	if err != nil {
+		return nil, err
+	}
+	s.ComputeAvailable()
+	return &s, nil
+}
+
 func (r *pgStockRepo) Upsert(ctx context.Context, s *domain.StockLevel) error {
 	return r.db.WithContext(ctx).
 		Clauses(clause.OnConflict{
@@ -88,7 +106,7 @@ func (r *pgStockRepo) Upsert(ctx context.Context, s *domain.StockLevel) error {
 			},
 			DoUpdates: clause.Assignments(map[string]interface{}{
 				"quantity":   gorm.Expr("stock_levels.quantity + EXCLUDED.quantity"),
-				"unit_cost":  clause.Column{Table: "EXCLUDED", Name: "unit_cost"},
+				"unit_cost":  gorm.Expr("EXCLUDED.unit_cost"),
 				"updated_at": gorm.Expr("NOW()"),
 			}),
 		}).
@@ -272,6 +290,10 @@ func (r *pgZoneRepo) Create(ctx context.Context, z *domain.Zone) error {
 	return r.db.WithContext(ctx).Create(z).Error
 }
 
+func (r *pgZoneRepo) Update(ctx context.Context, z *domain.Zone) error {
+	return r.db.WithContext(ctx).Save(z).Error
+}
+
 func (r *pgZoneRepo) GetByID(ctx context.Context, tenantID, id uuid.UUID) (*domain.Zone, error) {
 	var z domain.Zone
 	err := r.db.WithContext(ctx).Where("tenant_id = ? AND id = ?", tenantID, id).First(&z).Error
@@ -288,6 +310,10 @@ type pgBinRepo struct{ db *gorm.DB }
 
 func (r *pgBinRepo) Create(ctx context.Context, b *domain.Bin) error {
 	return r.db.WithContext(ctx).Create(b).Error
+}
+
+func (r *pgBinRepo) Update(ctx context.Context, b *domain.Bin) error {
+	return r.db.WithContext(ctx).Save(b).Error
 }
 
 func (r *pgBinRepo) GetByID(ctx context.Context, tenantID, id uuid.UUID) (*domain.Bin, error) {

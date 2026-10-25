@@ -40,12 +40,14 @@ type ZoneRepository interface {
 
 type BinRepository interface {
 	Create(ctx context.Context, b *domain.Bin) error
+	Update(ctx context.Context, b *domain.Bin) error
 	GetByID(ctx context.Context, tenantID, id uuid.UUID) (*domain.Bin, error)
 	GetByCode(ctx context.Context, tenantID, warehouseID uuid.UUID, code string) (*domain.Bin, error)
 	List(ctx context.Context, filter domain.BinFilter) ([]domain.Bin, int64, error)
 }
 
 type StockRepository interface {
+	Create(ctx context.Context, s *domain.StockLevel) error
 	GetByID(ctx context.Context, tenantID, id uuid.UUID) (*domain.StockLevel, error)
 	GetForUpdate(ctx context.Context, tenantID, id uuid.UUID) (*domain.StockLevel, error) // FOR UPDATE lock
 	GetByLocationAndLot(ctx context.Context, tenantID, productID, binID uuid.UUID, lot string) (*domain.StockLevel, error)
@@ -54,6 +56,7 @@ type StockRepository interface {
 	List(ctx context.Context, filter domain.StockFilter) ([]domain.StockLevel, int64, error)
 	GetExpiringLots(ctx context.Context, tenantID uuid.UUID, days int) ([]domain.StockLevel, error)
 	GetStockLayersFIFO(ctx context.Context, tenantID, warehouseID, productID uuid.UUID) ([]domain.StockLevel, error)
+	GetByLocationAndLotForUpdate(ctx context.Context, tenantID, productID, binID uuid.UUID, lot string) (*domain.StockLevel, error)
 }
 
 type LedgerRepository interface {

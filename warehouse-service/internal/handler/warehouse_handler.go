@@ -158,6 +158,30 @@ func (h *InventoryHandler) CreateBin(c *fiber.Ctx) error {
 
 	return c.Status(http.StatusCreated).JSON(bin)
 }
+
+func (h *InventoryHandler) UpdateBin(c *fiber.Ctx) error {
+	var req domain.CreateBinRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fiber.NewError(http.StatusBadRequest, "invalid request body")
+	}
+
+	if err := req.Validate(); err != nil {
+		return fiber.NewError(http.StatusBadRequest, err.Error())
+	}
+
+	tenantID, err := getTenantIDFromContext(c)
+	if err != nil {
+		return fiber.NewError(http.StatusUnauthorized, "unauthorized: missing or invalid tenant_id")
+	}
+
+	bin, err := h.usecase.CreateBin(c.Context(), tenantID, req)
+	if err != nil {
+		return fiber.NewError(http.StatusInternalServerError, err.Error())
+	}
+
+	return c.Status(http.StatusCreated).JSON(bin)
+}
+
 func (h *InventoryHandler) ListBins(c *fiber.Ctx) error {
 	tenantID, err := getTenantIDFromContext(c)
 	if err != nil {
