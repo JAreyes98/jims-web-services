@@ -21,6 +21,8 @@ type UserRepository interface {
 	GetUserByID(id uuid.UUID) (*domain.User, error)
 	ListUsersByTenant(tenantID uuid.UUID) ([]domain.User, error)
 	UpdateUserStatus(id uuid.UUID, tenantID uuid.UUID, isActive bool) error
+	UpdateUser(user *domain.User) error
+	GetUserRawByID(id uuid.UUID) (*domain.User, error)
 }
 
 type userRepository struct {
@@ -108,4 +110,17 @@ func (r *userRepository) ListUsersByTenant(tenantID uuid.UUID) ([]domain.User, e
 
 func (r *userRepository) UpdateUserStatus(id uuid.UUID, tenantID uuid.UUID, isActive bool) error {
 	return r.db.Model(&domain.User{}).Where("id = ? AND tenant_id = ?", id, tenantID).Update("is_active", isActive).Error
+}
+
+func (r *userRepository) UpdateUser(user *domain.User) error {
+	return r.db.Save(user).Error
+}
+
+func (r *userRepository) GetUserRawByID(id uuid.UUID) (*domain.User, error) {
+	var user domain.User
+	err := r.db.Where("id = ?", id).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return &user, err
 }

@@ -67,6 +67,7 @@ func main() {
 	// Rutas Protegidas por JWT (Usuarios del Tenant)
 	userProtected := api.Group("/users", middleware.Protected(jwtSecret))
 	userProtected.Post("/", authHandler.CreateUser)
+	userProtected.Put("/:id", authHandler.UpdateUser)
 	userProtected.Get("/", authHandler.ListUsers)
 	userProtected.Patch("/:id/status", authHandler.UpdateUserStatus)
 

@@ -189,3 +189,28 @@ func (h *CatalogHandler) ServeProductImage(c *fiber.Ctx) error {
 	c.Set(fiber.HeaderContentType, contentType)
 	return c.SendStream(stream)
 }
+
+func (h *CatalogHandler) BulkImportProducts(c *fiber.Ctx) error {
+	tenantIDRaw := c.Locals("tenant_id")
+	tenantID, ok := tenantIDRaw.(uuid.UUID)
+	if !ok {
+		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized access")
+	}
+
+	// Estructura contenedora del payload masivo desde el frontend
+	var requestBody struct {
+		Items []service.BulkProductWithImagesDTO `json:"items"`
+	}
+
+	if err := c.BodyParser(&requestBody); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+	}
+
+	// Invocamos al servicio con el tenant ID y los items estructurados
+	result, err := h.catalogService.BulkImportWithPreuploadedImages(c.Context(), tenantID, requestBody.Items)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+
+	return c.Status(fiber.StatusCreated).JSON(result)
+}

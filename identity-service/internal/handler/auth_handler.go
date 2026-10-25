@@ -121,3 +121,32 @@ func (h *AuthHandler) UpdateUserStatus(c *fiber.Ctx) error {
 		"active":  payload.IsActive,
 	})
 }
+
+func (h *AuthHandler) UpdateUser(c *fiber.Ctx) error {
+	tenantIDRaw := c.Locals("tenant_id")
+	tenantID, ok := tenantIDRaw.(uuid.UUID)
+	if !ok {
+		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized access")
+	}
+
+	userIDParam := c.Params("id")
+	userID, err := uuid.Parse(userIDParam)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid user id")
+	}
+
+	var dto service.UpdateUserDTO
+	if err := c.BodyParser(&dto); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+	}
+
+	dto.UserID = userID
+	dto.TenantID = tenantID
+
+	updatedUser, err := h.authService.UpdateUser(dto)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+
+	return c.JSON(updatedUser)
+}

@@ -31,6 +31,38 @@ type CreateProductDTO struct {
 	Metadata      domain.JSONMap       `json:"metadata"`
 }
 
+type PresignedUploadRequest struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Files    []struct {
+		Filename    string `json:"filename"`
+		ContentType string `json:"content_type"`
+	} `json:"files"`
+}
+
+type PresignedUploadResponse struct {
+	Uploads []struct {
+		Filename  string `json:"filename"`
+		UploadURL string `json:"upload_url"` // URL temporal para subir el archivo
+		FileID    string `json:"file_id"`    // Identificador final que tendrá la imagen
+	} `json:"uploads"`
+}
+
+type BulkProductWithImagesDTO struct {
+	SKU           string   `json:"sku"`
+	Barcode       string   `json:"barcode"`
+	NameES        string   `json:"name_es"`
+	NameEN        string   `json:"name_en"`
+	CategorySlug  string   `json:"category_slug"`
+	UnitOfMeasure string   `json:"unit_of_measure"`
+	ImageIDs      []string `json:"image_ids"` // IDs de las imágenes ya subidas en el Paso 2
+}
+
+type BulkImportResult struct {
+	TotalProcessed int      `json:"total_processed"`
+	SuccessCount   int      `json:"success_count"`
+	Errors         []string `json:"errors,omitempty"`
+}
+
 type CatalogService interface {
 	CreateCategory(dto CreateCategoryDTO) (*domain.Category, error)
 	ListCategories(tenantID uuid.UUID) ([]domain.Category, error)
@@ -38,6 +70,7 @@ type CatalogService interface {
 	ListProducts(tenantID uuid.UUID) ([]domain.Product, error)
 	UploadProductImages(tenantID, productID uuid.UUID, files []*multipart.FileHeader) (*domain.Product, error)
 	GetProductImage(ctx context.Context, fileID uuid.UUID) (io.ReadCloser, string, error)
+	BulkImportWithPreuploadedImages(ctx context.Context, tenantID uuid.UUID, items []BulkProductWithImagesDTO) (*BulkImportResult, error)
 }
 
 type catalogService struct {
@@ -133,4 +166,58 @@ func (s *catalogService) UploadProductImages(tenantID, productID uuid.UUID, file
 
 func (s *catalogService) GetProductImage(ctx context.Context, fileID uuid.UUID) (io.ReadCloser, string, error) {
 	return s.storageClient.ViewFile(ctx, fileID)
+}
+
+func (s *catalogService) BulkImportWithPreuploadedImages(ctx context.Context, tenantID uuid.UUID, items []BulkProductWithImagesDTO) (*BulkImportResult, error) {
+	result := &BulkImportResult{
+		TotalProcessed: len(items),
+		Errors:         []string{},
+	}
+
+	// Obtener categorías para mapeo rápido
+	categories, err := s.repo.ListCategories(tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch categories: %w", err)
+	}
+
+	catMap := make(map[string]uuid.UUID)
+	for _, cat := range categories {
+		catMap[cat.Slug] = cat.ID
+	}
+
+	for i, item := range items {
+		categoryID, exists := catMap[item.CategorySlug]
+		if !exists {
+			result.Errors = append(result.Errors, fmt.Sprintf("Row %d (SKU: %s): Category slug '%s' not found", i+1, item.SKU, item.CategorySlug))
+			continue
+		}
+
+		// Construir URLs definitivas de las imágenes a partir de los FileIDs pregenerados
+		var finalImageURLs []string
+		for _, fileID := range item.ImageIDs {
+			url := fmt.Sprintf("/catalog/api/v1/images/%s", fileID)
+			finalImageURLs = append(finalImageURLs, url)
+		}
+
+		product := &domain.Product{
+			TenantID:      tenantID,
+			CategoryID:    &categoryID,
+			SKU:           item.SKU,
+			Barcode:       item.Barcode,
+			Name:          domain.JSONStringMap{"es": item.NameES, "en": item.NameEN},
+			Description:   domain.JSONStringMap{"es": "", "en": ""},
+			UnitOfMeasure: item.UnitOfMeasure,
+			ImageURLs:     finalImageURLs,
+			IsActive:      true,
+		}
+
+		if err := s.repo.CreateProduct(product); err != nil {
+			result.Errors = append(result.Errors, fmt.Sprintf("Row %d (SKU: %s): %v", i+1, item.SKU, err))
+			continue
+		}
+
+		result.SuccessCount++
+	}
+
+	return result, nil
 }

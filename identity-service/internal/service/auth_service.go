@@ -54,12 +54,21 @@ type UpdateUserStatusDTO struct {
 	IsActive bool      `json:"is_active"`
 }
 
+type UpdateUserDTO struct {
+	UserID   uuid.UUID `json:"user_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	FullName string    `json:"full_name"`
+	RoleID   uint      `json:"role_id"`
+	Password string    `json:"password,omitempty"`
+}
+
 type AuthService interface {
 	RegisterTenant(dto RegisterTenantDTO) (*AuthResponse, error)
 	CreateUser(dto CreateUserDTO) (*domain.User, error)
 	Login(dto LoginDTO) (*AuthResponse, error)
 	ListUsersByTenant(tenantID uuid.UUID) ([]domain.User, error)
 	UpdateUserStatus(dto UpdateUserStatusDTO) error
+	UpdateUser(dto UpdateUserDTO) (*domain.User, error)
 }
 
 type authService struct {
@@ -204,4 +213,35 @@ func (s *authService) ListUsersByTenant(tenantID uuid.UUID) ([]domain.User, erro
 
 func (s *authService) UpdateUserStatus(dto UpdateUserStatusDTO) error {
 	return s.repo.UpdateUserStatus(dto.UserID, dto.TenantID, dto.IsActive)
+}
+
+func (s *authService) UpdateUser(dto UpdateUserDTO) (*domain.User, error) {
+	user, err := s.repo.GetUserRawByID(dto.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, errors.New("user not found")
+	}
+
+	user.FullName = dto.FullName
+	user.RoleID = dto.RoleID
+
+	if dto.Password != "" {
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(dto.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, err
+		}
+		user.PasswordHash = string(hashedPassword)
+	}
+
+	if err := s.repo.UpdateUser(user); err != nil {
+		return nil, err
+	}
+
+	// Opcional: Si necesitas que el JSON devuelva también la relación de rol cargada en la tabla,
+	// puedes hacer un Preload o recargar el usuario con su rol antes de retornarlo.
+	// Ej: s.repo.GetUserByID(user.ID)
+
+	return user, nil
 }

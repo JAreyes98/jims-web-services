@@ -62,6 +62,8 @@ func main() {
 	//Images
 	api.Get("/images/:id", catalogHandler.ServeProductImage)
 
+	protected.Post("/products/bulk-import", catalogHandler.BulkImportProducts)
+
 	// Categorías
 	protected.Post("/categories", catalogHandler.CreateCategory)
 	protected.Get("/categories", catalogHandler.ListCategories)
