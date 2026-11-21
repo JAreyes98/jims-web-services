@@ -403,4 +403,6 @@ type InventoryUseCase interface {
 	RevertTransfer(ctx context.Context, tenantID, userID uuid.UUID, req RevertTransferRequest) error
 	GetTransferByID(ctx context.Context, tenantID, transferID uuid.UUID) (*TransferLog, error)
 	ListTransfers(ctx context.Context, filter TransferFilter) ([]*TransferLog, int64, error)
+
+	UpdateWarehouse(ctx context.Context, tenantID, warehouseID uuid.UUID, req UpdateWarehouseRequest) (*Warehouse, error)
 }

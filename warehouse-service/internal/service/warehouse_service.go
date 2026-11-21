@@ -259,6 +259,7 @@ func (s *warehouseService) ListStock(ctx context.Context, tenantID, warehouseID 
 	}
 	return result, nil
 }
+
 func (s *warehouseService) CreateAdjustment(ctx context.Context, tenantID, userID uuid.UUID, req domain.CreateAdjustmentRequest) (*domain.StockAdjustment, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
@@ -762,4 +763,42 @@ func (s *warehouseService) GetStockByID(ctx context.Context, tenantID, stockID u
 		return err
 	})
 	return stock, err
+}
+
+func (s *warehouseService) UpdateWarehouse(ctx context.Context, tenantID, warehouseID uuid.UUID, req domain.UpdateWarehouseRequest) (*domain.Warehouse, error) {
+	// 1. Verificar si la bodega existe y pertenece al tenant
+	var wh *domain.Warehouse
+	err := s.repo.ExecTx(ctx, func(repos *repository.Repositories) error {
+		var err error
+		wh, err = repos.Warehouse.GetByID(ctx, tenantID, warehouseID)
+		return err
+	})
+
+	if err != nil {
+		return nil, err
+	}
+	if wh == nil {
+		return nil, errors.New("warehouse not found")
+	}
+
+	// 2. Actualizar campos
+	wh.Code = req.Code
+	wh.Name = req.Name
+	wh.Address = req.Address
+	wh.CostingMethod = req.CostingMethod
+	if req.IsActive != nil {
+		wh.IsActive = *req.IsActive
+	}
+	wh.UpdatedAt = time.Now()
+
+	// 3. Persistir cambios usando el repositorio
+	err = s.repo.ExecTx(ctx, func(repos *repository.Repositories) error {
+		return repos.Warehouse.Update(ctx, wh)
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return wh, nil
 }

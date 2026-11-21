@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"errors"
+
 	"github.com/google/uuid"
 )
 
@@ -88,4 +90,19 @@ type TransferFilter struct {
 	StartDate   *string         `json:"start_date,omitempty" form:"start_date"` // ISO8601
 	EndDate     *string         `json:"end_date,omitempty" form:"end_date"`     // ISO8601
 	Pagination
+}
+
+type UpdateWarehouseRequest struct {
+	Code          string        `json:"code" validate:"required,max=20"`
+	Name          JSONMap       `json:"name" validate:"required"`
+	Address       JSONData      `json:"address"`
+	CostingMethod CostingMethod `json:"costing_method" validate:"required,oneof=FIFO LIFO WAC"`
+	IsActive      *bool         `json:"is_active"`
+}
+
+func (r *UpdateWarehouseRequest) Validate() error {
+	if r.Code == "" {
+		return errors.New("warehouse code is required")
+	}
+	return nil
 }

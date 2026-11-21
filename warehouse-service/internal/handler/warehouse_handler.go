@@ -1,7 +1,11 @@
 package handler
 
 import (
+	"bytes"
+	"fmt"
+	"html/template"
 	"net/http"
+	"time"
 	"warehouse-service/internal/domain"
 
 	"github.com/gofiber/fiber/v2"
@@ -15,6 +19,24 @@ type InventoryHandler struct {
 
 func NewInventoryHandler(u domain.InventoryUseCase) *InventoryHandler {
 	return &InventoryHandler{usecase: u}
+}
+
+type StockReportView struct {
+	WarehouseName string
+	WarehouseCode string
+	TenantID      string
+	GeneratedAt   string
+	Items         []StockReportItemView
+}
+
+type StockReportItemView struct {
+	BinCode   string
+	ProductID string
+	Quantity  float64
+	Reserved  float64
+	Available float64
+	UnitCost  string
+	IsLow     bool
 }
 
 // --- Warehouse Handlers ---
@@ -160,26 +182,27 @@ func (h *InventoryHandler) CreateBin(c *fiber.Ctx) error {
 }
 
 func (h *InventoryHandler) UpdateBin(c *fiber.Ctx) error {
+	binID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return fiber.NewError(http.StatusBadRequest, "invalid bin id format")
+	}
+
 	var req domain.CreateBinRequest
 	if err := c.BodyParser(&req); err != nil {
 		return fiber.NewError(http.StatusBadRequest, "invalid request body")
 	}
 
-	if err := req.Validate(); err != nil {
-		return fiber.NewError(http.StatusBadRequest, err.Error())
-	}
-
 	tenantID, err := getTenantIDFromContext(c)
 	if err != nil {
-		return fiber.NewError(http.StatusUnauthorized, "unauthorized: missing or invalid tenant_id")
+		return fiber.NewError(http.StatusUnauthorized, "unauthorized")
 	}
 
-	bin, err := h.usecase.CreateBin(c.Context(), tenantID, req)
+	bin, err := h.usecase.UpdateBin(c.Context(), tenantID, binID, req)
 	if err != nil {
 		return fiber.NewError(http.StatusInternalServerError, err.Error())
 	}
 
-	return c.Status(http.StatusCreated).JSON(bin)
+	return c.JSON(bin)
 }
 
 func (h *InventoryHandler) ListBins(c *fiber.Ctx) error {
@@ -476,4 +499,96 @@ func getUserIDFromContext(c *fiber.Ctx) (uuid.UUID, error) {
 	}
 
 	return uuid.Nil, fiber.ErrUnauthorized
+}
+
+func (h *InventoryHandler) UpdateWarehouse(c *fiber.Ctx) error {
+	tenantID, err := getTenantIDFromContext(c)
+	if err != nil {
+		return fiber.NewError(http.StatusUnauthorized, "unauthorized: missing or invalid tenant_id")
+	}
+
+	warehouseID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return fiber.NewError(http.StatusBadRequest, "invalid warehouse id format")
+	}
+
+	var req domain.UpdateWarehouseRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fiber.NewError(http.StatusBadRequest, "invalid request body")
+	}
+
+	if err := req.Validate(); err != nil {
+		return fiber.NewError(http.StatusBadRequest, err.Error())
+	}
+
+	wh, err := h.usecase.UpdateWarehouse(c.Context(), tenantID, warehouseID, req)
+	if err != nil {
+		return fiber.NewError(http.StatusInternalServerError, err.Error())
+	}
+
+	return c.JSON(wh)
+}
+
+// --- Reports Handlers ---
+func (h *InventoryHandler) GenerateStockReportHTML(c *fiber.Ctx) error {
+	tenantID, err := getTenantIDFromContext(c)
+	if err != nil {
+		return fiber.NewError(http.StatusUnauthorized, "unauthorized")
+	}
+
+	warehouseIDStr := c.Params("warehouse_id")
+	warehouseID, err := uuid.Parse(warehouseIDStr)
+	if err != nil {
+		return fiber.NewError(http.StatusBadRequest, "invalid warehouse_id format")
+	}
+
+	// 1. Obtener la bodega
+	wh, err := h.usecase.GetWarehouseByID(c.Context(), tenantID, warehouseID)
+	if err != nil {
+		return fiber.NewError(http.StatusNotFound, "warehouse not found")
+	}
+
+	// 2. Obtener el stock de la bodega
+	stockList, err := h.usecase.ListStock(c.Context(), tenantID, warehouseID)
+	if err != nil {
+		return fiber.NewError(http.StatusInternalServerError, "error fetching stock data")
+	}
+
+	// 3. Mapear los datos para la vista
+	var items []StockReportItemView
+	for _, st := range stockList {
+		// Opcional: podrías buscar el código del bin si lo tienes a la mano
+		items = append(items, StockReportItemView{
+			BinCode:   st.BinID.String()[:8], // O el código real del Bin
+			ProductID: st.ProductID.String(),
+			Quantity:  st.Quantity,
+			Reserved:  st.Reserved,
+			Available: st.Available,
+			UnitCost:  fmt.Sprintf("%.2f", st.UnitCost),
+			IsLow:     st.Available <= 10, // Umbral de ejemplo
+		})
+	}
+
+	viewData := StockReportView{
+		WarehouseName: wh.Name["es"],
+		WarehouseCode: wh.Code,
+		TenantID:      tenantID.String(),
+		GeneratedAt:   time.Now().Format("02/01/2006 15:04:05"),
+		Items:         items,
+	}
+
+	// 4. Parsear y ejecutar la plantilla HTML
+	tmpl, err := template.ParseFiles("templates/stock_report.html")
+	if err != nil {
+		return fiber.NewError(http.StatusInternalServerError, "error loading report template: "+err.Error())
+	}
+
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, viewData); err != nil {
+		return fiber.NewError(http.StatusInternalServerError, "error rendering template: "+err.Error())
+	}
+
+	// 5. Responder con contenido HTML para impresión limpia
+	c.Set("Content-Type", "text/html; charset=utf-8")
+	return c.Send(buf.Bytes())
 }

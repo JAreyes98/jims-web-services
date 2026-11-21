@@ -68,6 +68,8 @@ func main() {
 	warehouses.Get("/", inventoryHandler.ListWarehouses)
 	warehouses.Get("/:id", inventoryHandler.GetWarehouseByID)
 	warehouses.Get("/:id/zones", inventoryHandler.ListZones)
+	warehouses.Put("/:id", inventoryHandler.UpdateWarehouse)
+	warehouses.Get("/:warehouse_id/report", inventoryHandler.GenerateStockReportHTML)
 
 	// 2. Zonas (/api/v1/zones)
 	zones := protected.Group("/zones")
@@ -79,6 +81,7 @@ func main() {
 	bins.Post("/", inventoryHandler.CreateBin)
 	bins.Get("/", inventoryHandler.ListBins)
 	bins.Get("/:id", inventoryHandler.GetBinByID)
+	bins.Put("/:id", inventoryHandler.UpdateBin)
 
 	// Endpoints de Inventario y Ajustes
 	stock := protected.Group("/stock")
