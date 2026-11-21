@@ -86,3 +86,27 @@ type Product struct {
 	CreatedAt     time.Time      `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt     time.Time      `gorm:"autoUpdateTime" json:"updated_at"`
 }
+
+type Tenant struct {
+	ID       uint   `json:"id"`
+	Name     string `json:"name"`
+	Slug     string `json:"slug"`
+	IsActive bool   `json:"is_active"`
+}
+
+type Role struct {
+	ID          uint   `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+type UserResponse struct {
+	ID       uuid.UUID `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	RoleID   uint      `json:"role_id"`
+	Role     Role      `json:"role"`
+	Email    string    `json:"email"`
+	FullName string    `json:"full_name"`
+	Tenant   Tenant    `json:"tenant"`
+	IsActive bool      `json:"is_active"`
+}

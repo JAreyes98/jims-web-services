@@ -6,11 +6,21 @@ RUN apk add --no-cache git ca-certificates tzdata
 
 WORKDIR /build
 
-COPY go.mod go.sum ./
-RUN go mod download
+# Copiar la librería compartida y el microservicio
+COPY reporting-core ./reporting-core
+COPY catalog-service ./catalog-service
 
-COPY . .
+WORKDIR /build/catalog-service
 
+# 1. Aplicar el replace
+RUN go mod edit -replace github.com/jrsoftwaresolutions/jims/reporting-core=../reporting-core
+
+# 2. Forzar la descarga de dependencias del módulo principal y sus reemplazos locales
+RUN go get github.com/jrsoftwaresolutions/jims/reporting-core/pdf
+RUN go get github.com/jrsoftwaresolutions/jims/reporting-core/excel
+RUN go mod tidy
+
+# 3. Compilar la aplicación
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
     -ldflags="-w -s -extldflags '-static'" \
     -o /app/service \

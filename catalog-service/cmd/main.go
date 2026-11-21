@@ -73,6 +73,13 @@ func main() {
 	protected.Get("/products", catalogHandler.ListProducts)
 	protected.Post("/products/:id/images", catalogHandler.UploadProductImages)
 
+	protected.Get("/products/report/pdf", catalogHandler.ExportProductsCatalogPdf)
+	protected.Get("/products/report/excel", catalogHandler.ExportProductsCatalogExcel)
+
+	// Reportes de Categorías
+	protected.Get("/categories/report/pdf", catalogHandler.ExportCategoriesPdf)
+	protected.Get("/categories/report/excel", catalogHandler.ExportCategoriesExcel)
+
 	port := getEnv("PORT", "8082")
 	logger.Info("catalog-service starting on :" + port)
 	if err := app.Listen(":" + port); err != nil {

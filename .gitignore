@@ -1,1 +1,6 @@
 .env
+catalog-service/.env
+identity-service/.env
+warehouse-service/.env
+gateway-service/.env
+sales-service/.env
