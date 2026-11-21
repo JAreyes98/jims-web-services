@@ -66,6 +66,7 @@ type AuthService interface {
 	RegisterTenant(dto RegisterTenantDTO) (*AuthResponse, error)
 	CreateUser(dto CreateUserDTO) (*domain.User, error)
 	Login(dto LoginDTO) (*AuthResponse, error)
+	GetUserInfo(userID uuid.UUID) (*domain.User, error)
 	ListUsersByTenant(tenantID uuid.UUID) ([]domain.User, error)
 	UpdateUserStatus(dto UpdateUserStatusDTO) error
 	UpdateUser(dto UpdateUserDTO) (*domain.User, error)
@@ -213,6 +214,10 @@ func (s *authService) ListUsersByTenant(tenantID uuid.UUID) ([]domain.User, erro
 
 func (s *authService) UpdateUserStatus(dto UpdateUserStatusDTO) error {
 	return s.repo.UpdateUserStatus(dto.UserID, dto.TenantID, dto.IsActive)
+}
+
+func (s *authService) GetUserInfo(userID uuid.UUID) (*domain.User, error) {
+	return s.repo.GetUserByID(userID)
 }
 
 func (s *authService) UpdateUser(dto UpdateUserDTO) (*domain.User, error) {

@@ -84,6 +84,22 @@ func (h *AuthHandler) ListUsers(c *fiber.Ctx) error {
 	return c.JSON(users)
 }
 
+func (h *AuthHandler) GetUserInfo(c *fiber.Ctx) error {
+
+	userIDParam := c.Params("id")
+	userID, err := uuid.Parse(userIDParam)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid user id")
+	}
+
+	user, err := h.authService.GetUserInfo(userID)
+	if err != nil {
+		return fiber.NewError(fiber.StatusNotFound, "user not found")
+	}
+
+	return c.JSON(user)
+}
+
 func (h *AuthHandler) UpdateUserStatus(c *fiber.Ctx) error {
 	tenantIDRaw := c.Locals("tenant_id")
 	tenantID, ok := tenantIDRaw.(uuid.UUID)

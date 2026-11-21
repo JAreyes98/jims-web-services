@@ -40,8 +40,8 @@ Content-Type: application/json
 
 {
   "tenant_slug": "acme-corp",
-  "email": "admin@acme.com",
-  "password": "Password123!"
+  "email": "contact@jdreyes.dev",
+  "password": "1234"
 }
 
 ### ============================================================================
@@ -134,6 +134,12 @@ Content-Type: application/json
   "is_active": false
 }
 
+### Get user information by ID
+GET {{baseUrl}}/identity/api/v1/users/60173217-e5b5-4151-b732-c1bb3545b4cd
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+
 ### ============================================================================
 ### 4. ADMINISTRACIÓN GLOBAL DE TENANTS (Rutas SuperAdmin)
 ### ============================================================================
@@ -216,3 +222,13 @@ Content-Type: application/json
     "{{appId}}"
   ]
 }
+
+### Reportes de Usuarios por Tenant (Rutas Protegidas)
+GET http://localhost:8081/identity/api/v1/users/export/pdf
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjAxNzMyMTctZTViNS00MTUxLWI3MzItYzFiYjM1NDViNGNkIiwidGVuYW50X2lkIjoiNWVjMmI5ZDMtZTUyNS00ZWM0LThkNGQtMWQxYWIyMjVkNjJkIiwicm9sZSI6ImFkbWluIiwiYWxsb3dlZF9hcHBzIjpbImJpbGxpbmciXSwicGVybWlzc2lvbnMiOlsiaW52ZW50b3J5Oml0ZW1zOmNyZWF0ZSIsImludmVudG9yeTp3YXJlaG91c2U6Y3JlYXRlV2FyZWhvdXNlIiwiaW52ZW50b3J5OndhcmVob3VzZTpjcmVhdGVCaW5zIiwiaW52ZW50b3J5OndhcmVob3VzZTphZGp1c3RTdG9jayIsImludmVudG9yeTp3YXJlaG91c2U6dXBkYXRlQmlucyJdLCJleHAiOjE3OTQ4NzQyNzcsImlhdCI6MTc5NDc4Nzg3N30.H8GQDvoTYin1pqNDvmK8THTbAUKj6TkOtbfS8CcXrcI
+Content-Type: application/json
+
+### TEST
+GET http://localhost:8081/identity/api/v1/admin/applications
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjAxNzMyMTctZTViNS00MTUxLWI3MzItYzFiYjM1NDViNGNkIiwidGVuYW50X2lkIjoiNWVjMmI5ZDMtZTUyNS00ZWM0LThkNGQtMWQxYWIyMjVkNjJkIiwicm9sZSI6ImFkbWluIiwiYWxsb3dlZF9hcHBzIjpbImJpbGxpbmciXSwicGVybWlzc2lvbnMiOlsiaW52ZW50b3J5Oml0ZW1zOmNyZWF0ZSIsImludmVudG9yeTp3YXJlaG91c2U6Y3JlYXRlV2FyZWhvdXNlIiwiaW52ZW50b3J5OndhcmVob3VzZTpjcmVhdGVCaW5zIiwiaW52ZW50b3J5OndhcmVob3VzZTphZGp1c3RTdG9jayIsImludmVudG9yeTp3YXJlaG91c2U6dXBkYXRlQmlucyJdLCJleHAiOjE3OTQ4NzQyNzcsImlhdCI6MTc5NDc4Nzg3N30.H8GQDvoTYin1pqNDvmK8THTbAUKj6TkOtbfS8CcXrcI
+Content-Type: application/json

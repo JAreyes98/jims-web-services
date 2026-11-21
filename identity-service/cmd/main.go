@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	fiberlogger "github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -43,6 +44,9 @@ func main() {
 
 	app.Use(recover.New())
 
+	app.Use(fiberlogger.New(fiberlogger.Config{
+		Format: "[${time}] ${status} - ${latency} ${method} ${path} | Error: ${error}\n",
+	}))
 	app.Get("/identity/health", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"status":  "ok",
@@ -68,8 +72,12 @@ func main() {
 	userProtected := api.Group("/users", middleware.Protected(jwtSecret))
 	userProtected.Post("/", authHandler.CreateUser)
 	userProtected.Put("/:id", authHandler.UpdateUser)
+	userProtected.Get("/:id", authHandler.GetUserInfo)
 	userProtected.Get("/", authHandler.ListUsers)
 	userProtected.Patch("/:id/status", authHandler.UpdateUserStatus)
+
+	userProtected.Get("/export/pdf", authHandler.ExportUsersPdf)
+	userProtected.Get("/export/excel", authHandler.ExportUsersExcel)
 
 	// Rutas Administrativas Protegidas por JWT (SuperAdmin)
 	admin := api.Group("/admin", middleware.Protected(jwtSecret))
