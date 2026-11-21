@@ -37,8 +37,8 @@ services:
 
   identity-service:
     build:
-      context: ./identity-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: identity-service/Dockerfile
     container_name: identity-service
     ports:
       - "8081:8081"
@@ -50,8 +50,8 @@ services:
 
   catalog-service:
     build:
-      context: ./catalog-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: catalog-service/Dockerfile
     container_name: catalog-service
     ports:
       - "8082:8082"
