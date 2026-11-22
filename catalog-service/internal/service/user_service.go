@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/joho/godotenv"
 )
 
 type IdentityClient interface {
@@ -19,18 +22,33 @@ type identityClient struct {
 	httpClient *http.Client
 }
 
-func NewIdentityClient() IdentityClient {
-	url := os.Getenv("IDENTITY_SERVICE_URL")
-	if url == "" {
-		url = "http://identity-service:8081" // Fallback por defecto en Docker
+func resolveIdentityServiceURL() string {
+	if val := strings.TrimSpace(os.Getenv("IDENTITY_SERVICE_URL")); val != "" {
+		return strings.TrimRight(val, "/")
 	}
+
+	_ = godotenv.Load(".env")
+	_ = godotenv.Load("catalog-service/.env")
+
+	if val := strings.TrimSpace(os.Getenv("IDENTITY_SERVICE_URL")); val != "" {
+		return strings.TrimRight(val, "/")
+	}
+
+	return ""
+}
+
+func NewIdentityClient() IdentityClient {
 	return &identityClient{
-		baseURL:    url,
-		httpClient: &http.Client{},
+		baseURL:    resolveIdentityServiceURL(),
+		httpClient: &http.Client{Timeout: 10 * time.Second},
 	}
 }
 
 func (c *identityClient) GetUserByID(userID uuid.UUID, token string) (*domain.UserResponse, error) {
+	if c.baseURL == "" {
+		return nil, fmt.Errorf("IDENTITY_SERVICE_URL is not configured")
+	}
+
 	url := fmt.Sprintf("%s/identity/api/v1/users/%s", c.baseURL, userID.String())
 
 	req, err := http.NewRequest(http.MethodGet, url, nil)
@@ -38,7 +56,8 @@ func (c *identityClient) GetUserByID(userID uuid.UUID, token string) (*domain.Us
 		return nil, err
 	}
 
-	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	cleanToken := strings.TrimSpace(strings.TrimPrefix(token, "Bearer "))
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", cleanToken))
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.httpClient.Do(req)
