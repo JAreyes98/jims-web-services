@@ -133,6 +133,7 @@ type StockLevel struct {
 	WarehouseID  uuid.UUID  `db:"warehouse_id" json:"warehouse_id" gorm:"type:uuid;not null;index"`
 	ProductID    uuid.UUID  `db:"product_id" json:"product_id" gorm:"type:uuid;not null;index"`
 	BinID        uuid.UUID  `db:"bin_id" json:"bin_id" gorm:"type:uuid;not null;index"`
+	Bin          *Bin       `json:"bin,omitempty" gorm:"foreignKey:BinID;references:ID"`
 	LotNumber    string     `db:"lot_number" json:"lot_number,omitempty" gorm:"type:varchar(50)"`
 	SerialNumber string     `db:"serial_number" json:"serial_number,omitempty" gorm:"type:varchar(100)"`
 	ExpiryDate   *time.Time `db:"expiry_date" json:"expiry_date,omitempty"`
@@ -372,6 +373,32 @@ func (r *CreateAdjustmentRequest) Validate() error {
 		return errors.New("reason must be at least 5 characters")
 	}
 	return nil
+}
+
+/**
+* Identity Models
+**/
+
+type TenantSummary struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+	Slug string    `json:"slug"`
+}
+
+type RoleSummary struct {
+	ID   uint   `json:"id"`
+	Name string `json:"name"`
+}
+
+type UserResponse struct {
+	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.UUID     `json:"tenant_id"`
+	Tenant   TenantSummary `json:"tenant"`
+	RoleID   uint          `json:"role_id"`
+	Role     RoleSummary   `json:"role"`
+	Email    string        `json:"email"`
+	FullName string        `json:"full_name"`
+	IsActive bool          `json:"is_active"`
 }
 
 type InventoryUseCase interface {

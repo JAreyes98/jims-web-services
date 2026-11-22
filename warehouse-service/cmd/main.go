@@ -89,6 +89,8 @@ func main() {
 	stock.Get("/:id", inventoryHandler.GetStock)
 	stock.Post("/adjustments", inventoryHandler.AdjustStock)
 	stock.Post("/adjustments/revert", inventoryHandler.RevertAdjustment)
+	stock.Get("/reports/pdf", inventoryHandler.ExportStockReportPdf)
+	stock.Get("/reports/excel", inventoryHandler.ExportStockInventoryExcel)
 
 	// Endpoints de Transferencias
 	transfers := protected.Group("/transfers")
