@@ -112,19 +112,20 @@ type Zone struct {
 }
 
 type Bin struct {
-	ID          uuid.UUID `db:"id" json:"id" gorm:"type:uuid;primaryKey"`
-	WarehouseID uuid.UUID `db:"warehouse_id" json:"warehouse_id" gorm:"type:uuid;not null;index"`
-	ZoneID      uuid.UUID `db:"zone_id" json:"zone_id" gorm:"type:uuid;not null;index"`
-	TenantID    uuid.UUID `db:"tenant_id" json:"tenant_id" gorm:"type:uuid;not null;index"`
-	Code        string    `db:"code" json:"code" gorm:"type:varchar(30);not null"`
-	Aisle       string    `db:"aisle" json:"aisle,omitempty" gorm:"type:varchar(10)"`
-	Rack        string    `db:"rack" json:"rack,omitempty" gorm:"type:varchar(10)"`
-	Level       string    `db:"level" json:"level,omitempty" gorm:"type:varchar(10)"`
-	MaxWeightKG float64   `db:"max_weight_kg" json:"max_weight_kg,omitempty" gorm:"type:numeric"`
-	MaxVolumeM3 float64   `db:"max_volume_m3" json:"max_volume_m3,omitempty" gorm:"type:numeric"`
-	IsPickable  bool      `db:"is_pickable" json:"is_pickable" gorm:"default:true"`
-	IsActive    bool      `db:"is_active" json:"is_active" gorm:"default:true"`
-	CreatedAt   time.Time `db:"created_at" json:"created_at"`
+	ID          uuid.UUID  `db:"id" json:"id" gorm:"type:uuid;primaryKey"`
+	WarehouseID uuid.UUID  `db:"warehouse_id" json:"warehouse_id" gorm:"type:uuid;not null;index"`
+	ZoneID      uuid.UUID  `db:"zone_id" json:"zone_id" gorm:"type:uuid;not null;index"`
+	TenantID    uuid.UUID  `db:"tenant_id" json:"tenant_id" gorm:"type:uuid;not null;index"`
+	Code        string     `db:"code" json:"code" gorm:"type:varchar(30);not null"`
+	Aisle       string     `db:"aisle" json:"aisle,omitempty" gorm:"type:varchar(10)"`
+	Rack        string     `db:"rack" json:"rack,omitempty" gorm:"type:varchar(10)"`
+	Level       string     `db:"level" json:"level,omitempty" gorm:"type:varchar(10)"`
+	MaxWeightKG float64    `db:"max_weight_kg" json:"max_weight_kg,omitempty" gorm:"type:numeric"`
+	MaxVolumeM3 float64    `db:"max_volume_m3" json:"max_volume_m3,omitempty" gorm:"type:numeric"`
+	IsPickable  bool       `db:"is_pickable" json:"is_pickable" gorm:"default:true"`
+	IsActive    bool       `db:"is_active" json:"is_active" gorm:"default:true"`
+	CreatedAt   time.Time  `db:"created_at" json:"created_at"`
+	Warehouse   *Warehouse `json:"warehouse,omitempty" gorm:"foreignKey:WarehouseID;references:ID"`
 }
 
 type StockLevel struct {

@@ -331,7 +331,7 @@ func (r *pgBinRepo) GetByCode(ctx context.Context, tenantID, warehouseID uuid.UU
 func (r *pgBinRepo) List(ctx context.Context, filter domain.BinFilter) ([]domain.Bin, int64, error) {
 	var bins []domain.Bin
 	var total int64
-	query := r.db.WithContext(ctx).Model(&domain.Bin{}).Where("tenant_id = ?", filter.TenantID)
+	query := r.db.WithContext(ctx).Model(&domain.Bin{}).Preload("Warehouse").Where("tenant_id = ?", filter.TenantID)
 
 	if filter.WarehouseID != nil {
 		query = query.Where("warehouse_id = ?", *filter.WarehouseID)

@@ -63,8 +63,8 @@ services:
 
   warehouse-service:
     build:
-      context: ./warehouse-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: warehouse-service/Dockerfile
     container_name: warehouse-service
     ports:
       - "8084:8084"

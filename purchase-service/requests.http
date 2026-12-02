@@ -1,10 +1,23 @@
 ### Variables Globales
-@baseUrl = http://localhost:8085/api/v1
-@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiOTdiODA5ZWEtZjdmOC00YTA0LTgzODAtYzk5ZjIzNmI3YWMwIiwidGVuYW50X2lkIjoiNWVjMmI5ZDMtZTUyNS00ZWM0LThkNGQtMWQxYWIyMjVkNjJkIiwicm9sZSI6ImFkbWluIiwiYWxsb3dlZF9hcHBzIjpbXSwicGVybWlzc2lvbnMiOltdLCJleHAiOjE3ODk5NDQ2ODEsImlhdCI6MTc4OTg1ODI4MX0.5zpIWxdeNq401z8h73QqX8FYU6IaLEnLT2y4EOdfZZQ
+@healthUrl = http://localhost:8085/purchase/health
+@baseUrl = http://localhost:8085/purchase/api/v1
+@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjAxNzMyMTctZTViNS00MTUxLWI3MzItYzFiYjM1NDViNGNkIiwidGVuYW50X2lkIjoiNWVjMmI5ZDMtZTUyNS00ZWM0LThkNGQtMWQxYWIyMjVkNjJkIiwicm9sZSI6ImFkbWluIiwiYWxsb3dlZF9hcHBzIjpbImJpbGxpbmciXSwicGVybWlzc2lvbnMiOlsiaW52ZW50b3J5Oml0ZW1zOmNyZWF0ZSIsImludmVudG9yeTp3YXJlaG91c2U6Y3JlYXRlV2FyZWhvdXNlIiwiaW52ZW50b3J5OndhcmVob3VzZTpjcmVhdGVCaW5zIiwiaW52ZW50b3J5OndhcmVob3VzZTphZGp1c3RTdG9jayIsImludmVudG9yeTp3YXJlaG91c2U6dXBkYXRlQmlucyJdLCJleHAiOjE3OTU0NDY0NTcsImlhdCI6MTc5NTM2MDA1N30.xwjmfCvA6APx2ilWvE8WTIHzGyznMvcYERh6zFnefIQ
+@tenantId = 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+@userId = 97b809ea-f7f8-4a04-8380-c99f236b7ac0
 
-### Health Check (Público)
-GET http://localhost:8085/health
+@supplierSampleId = 705a4152-0299-44cb-96c1-424b1428b4cd
+@supplierId = d5b5597f-0f23-4903-98f3-1a982eadbe49
+@warehouseId = b89e1dce-3f02-4234-b993-218abfeabb97
+@productId = 84909d6e-ca45-48fc-a3dd-eadd215c111b
+@binId = 81764683-1183-4e67-930e-78608edb194d
+@poDraftId = 91f4e696-b66d-4959-a6fa-042d9b1c55b2
+@poApproveId = 95b723ee-f40a-443d-88ab-f1d9a845e962
+@receiptSampleId = 13c08b0f-d9e6-419b-8b45-bda16982fd91
+
+### Health Check
+GET {{healthUrl}}
 Content-Type: application/json
+
 
 ### ----------------------------------------------------------------
 ### PROVEEDORES (SUPPLIERS)
@@ -12,135 +25,128 @@ Content-Type: application/json
 
 ### 1. Crear Proveedor
 # @name createSupplier
-POST {{baseUrl}}/suppliers
+POST {{baseUrl}}/suppliers/
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
 
 {
-  "code": "SUP-001",
-  "name": "Distribuidora Central S.A.",
-  "contact_name": "Juan Pérez",
-  "email": "contacto@distribuidoracentral.com",
-  "phone": "+50588888888",
-  "address": "Km 5 Carretera Norte, Managua",
+  "code": "SUP-002",
+  "name": "Distribuidora Central 2 S.A.",
   "tax_id": "J0310000000001",
-  "status": "active"
+  "email": "contacto@distribuidoracentral2.com",
+  "phone": "+50588888889",
+  "is_active": true
 }
 
 ### Guardar ID del Proveedor
-@supplierId = {{createSupplier.response.body.data.id}}
+@createdSupplierId = {{createSupplier.response.body.id}}
 
 ### 2. Listar Proveedores
-GET {{baseUrl}}/suppliers
+GET {{baseUrl}}/suppliers/
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
-
-### 3. Obtener Proveedor por ID
-GET {{baseUrl}}/suppliers/705a4152-0299-44cb-96c1-424b1428b4cd
-Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
 ### 4. Actualizar Proveedor
-PUT {{baseUrl}}/suppliers/705a4152-0299-44cb-96c1-424b1428b4cd
+PUT {{baseUrl}}/suppliers/e3f5bcef-6775-4023-a920-59a30f2e3731
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
 {
-  "code": "SUP-001",
-  "name": "Distribuidora Central de Nicaragua S.A.",
-  "contact_name": "Juan Pérez",
-  "email": "ventas@distribuidoracentral.com",
-  "phone": "+50588888888",
-  "address": "Km 5.5 Carretera Norte, Managua",
+  "code": "SUP-002",
+  "name": "Distribuidora Central de Nicaragua 2.0 S.A.",
   "tax_id": "J0310000000001",
-  "status": "active"
+  "email": "ventas@distribuidoracentral20.com",
+  "phone": "+50588888899",
+  "is_active": true
 }
 
 ### 5. Eliminar Proveedor
-DELETE {{baseUrl}}/suppliers/705a4152-0299-44cb-96c1-424b1428b4cd
+DELETE {{baseUrl}}/suppliers/e3f5bcef-6775-4023-a920-59a30f2e3731
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
 
 ### ----------------------------------------------------------------
 ### ÓRDENES DE COMPRA (PURCHASE ORDERS)
 ### ----------------------------------------------------------------
 
-### 6. Crear Órden de Compra
+### 6. Crear Orden de Compra
 # @name createPO
-POST {{baseUrl}}/purchase-orders
+POST {{baseUrl}}/purchase-orders/
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
 
 {
   "supplier_id": "d5b5597f-0f23-4903-98f3-1a982eadbe49",
-  "expected_delivery_date": "2026-10-15T00:00:00Z",
-  "notes": "Entrega preferencial por la mañana en almacén central",
+  "warehouse_id": "b89e1dce-3f02-4234-b993-218abfeabb97",
+  "order_number": "PO-2026-0015",
+  "expected_date": "2026-11-25T00:00:00Z",
   "items": [
     {
-      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
-      "quantity": 50,
+      "product_id": "f5805986-4b2a-416a-a3e0-82f8557bab91",
+      "qty_ordered": 50,
       "unit_price": 15.50
     },
     {
-      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
-      "quantity": 20,
+      "product_id": "9009b237-83bc-4084-b047-a2a668691d06",
+      "qty_ordered": 20,
       "unit_price": 17.00
     }
   ]
 }
 
-### Guardar ID de la Orden de Compra
-@poId = {{createPO.response.body.data.id}}
 
-### 7. Listar Órdenes de Compra
-GET {{baseUrl}}/purchase-orders
+### 7. Listar Órdenes de Compra (opcional ?status=DRAFT|APPROVED|PARTIALLY_RECEIVED|COMPLETED|CANCELLED)
+GET {{baseUrl}}/purchase-orders/
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
-### 8. Obtener Órden de Compra por ID
-GET {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2
+### 8. Obtener Orden de Compra por ID
+GET {{baseUrl}}/purchase-orders/95b723ee-f40a-443d-88ab-f1d9a845e962
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
-
-### 9. Actualizar Órden de Compra (solo si está en borrador/draft)
-PUT {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2
+### 9. Actualizar Orden de Compra (solo si está en DRAFT)
+PUT {{baseUrl}}/purchase-orders/95b723ee-f40a-443d-88ab-f1d9a845e962
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
 {
   "supplier_id": "d5b5597f-0f23-4903-98f3-1a982eadbe49",
-  "expected_delivery_date": "2026-10-20T00:00:00Z",
-  "notes": "Modificación de fecha de entrega",
+  "warehouse_id": "b89e1dce-3f02-4234-b993-218abfeabb97",
+  "order_number": "PO-2026-0001",
+  "expected_date": "2026-11-25T00:00:00Z",
   "items": [
     {
-      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
-      "quantity": 60,
+      "product_id": "f5805986-4b2a-416a-a3e0-82f8557bab91",
+      "qty_ordered": 60,
       "unit_price": 18.50
     }
   ]
 }
 
-### 10. Aprobar Órden de Compra
-POST {{baseUrl}}/purchase-orders/d72ca8a0-2dd0-4deb-89bf-0f88a1499968/approve
+### 10. Aprobar Orden de Compra
+POST {{baseUrl}}/purchase-orders/95b723ee-f40a-443d-88ab-f1d9a845e962/approve
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
 
-
-### 11. Cancelar Órden de Compra
-POST {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2/cancel
+### 11. Cancelar Orden de Compra
+POST {{baseUrl}}/purchase-orders/95b723ee-f40a-443d-88ab-f1d9a845e962/cancel
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
 
-### 12. Eliminar Órden de Compra
-DELETE {{baseUrl}}/purchase-orders/91f4e696-b66d-4959-a6fa-042d9b1c55b2
+### 12. Eliminar Orden de Compra
+DELETE {{baseUrl}}/purchase-orders/95b723ee-f40a-443d-88ab-f1d9a845e962
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
 
 ### ----------------------------------------------------------------
@@ -149,34 +155,33 @@ X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
 
 ### 13. Registrar Recepción de Mercadería
 # @name createReceipt
-POST {{baseUrl}}/goods-receipts
+POST {{baseUrl}}/goods-receipts/
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
+X-User-ID: {{userId}}
 
 {
-  "purchase_order_id": "d72ca8a0-2dd0-4deb-89bf-0f88a1499968",
-  "warehouse_id": "b89e1dce-3f02-4234-b993-218abfeabb97",
+  "purchase_order_id": "95b723ee-f40a-443d-88ab-f1d9a845e962",
+  "receipt_number": "GR-2026-0001",
   "notes": "Recepcionado en muelle 2 sin novedades",
   "items": [
     {
-      "po_item_id": "c4ce0b9e-67a3-4a80-b843-e9aaee9e20b8",
-      "product_id": "84909d6e-ca45-48fc-a3dd-eadd215c111b",
-      "quantity_received": 50,
-      "bin_id": "81764683-1183-4e67-930e-78608edb194d"
+      "product_id": "f5805986-4b2a-416a-a3e0-82f8557bab91",
+      "bin_id": "10d6efb4-dc47-46b6-8b34-1e4c8cc80adf",
+      "qty_received": 50,
+      "unit_cost": 15.50
     }
   ]
 }
 
-### Guardar ID de la Recepción
-@receiptId = {{createReceipt.response.body.data.id}}
 
-### 14. Listar Recepciones de Mercadería
-GET {{baseUrl}}/goods-receipts
+### 14. Listar Recepciones de Mercadería (opcional ?purchase_order_id=...)
+GET {{baseUrl}}/goods-receipts/
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
 
 ### 15. Obtener Recepción por ID
-GET {{baseUrl}}/goods-receipts/13c08b0f-d9e6-419b-8b45-bda16982fd91
+GET {{baseUrl}}/goods-receipts/46656609-fd8c-4ed0-8a07-bf4f1258f23a
 Authorization: Bearer {{authToken}}
-X-Tenant-ID: 5ec2b9d3-e525-4ec4-8d4d-1d1ab225d62d
+X-Tenant-ID: {{tenantId}}
